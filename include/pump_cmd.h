@@ -1,10 +1,7 @@
 #ifndef PUMP_CMD
 #define PUMP_CMD
 
-// #include <Arduino.h>
 #include <RCSwitch.h>
-
-#include "print_debug.h"
 
 class PumpCommand
 {
@@ -22,20 +19,17 @@ public:
         radioCmd.setRepeatTransmit(2);
     };
 
-    void updateSend()
+    void updateSend(bool force = false)
     {
         unsigned long now = millis();
-        if (now - _lastPumpCmdSend > 1000)
+        if (force or now - _lastPumpCmdSend >= 1000)
         {
             radioCmd.send("101000000110101010110100"); // 'C' remote button
+            if (force)
+                print_debug("(forced) ");
             print_debug2ln("Pump command sent (ms)", millis() - now);
             _lastPumpCmdSend = now;
         }
-    }
-
-    void reset()
-    {
-        _lastPumpCmdSend = 0;
     }
 };
 
