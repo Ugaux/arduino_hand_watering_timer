@@ -2,35 +2,17 @@
 #include <RCSwitch.h>
 #include <OneButton.h>
 
-// #define VERBOSE
-
-#ifdef VERBOSE
-#define init_debug() Serial.begin(115200);
-#define print_debug(x) Serial.print(x)
-#define print_debugln(x) Serial.println(x)
-#define print_debug2(x, y) \
-  print_debug(x);          \
-  Serial.print(": ");      \
-  print_debug(y);          \
-  Serial.print(", ")
-#define print_debug2ln(x, y) \
-  print_debug(x);            \
-  Serial.print(": ");        \
-  print_debugln(y)
-#else
-#define init_debug()
-#define print_debug(x)
-#define print_debugln(x)
-#define print_debug2(x, y)
-#define print_debug2ln(x, y)
-#endif
+#define VERBOSE
+#include "print_debug.h"
+#include "led_blinker.h"
 
 #define VALVE_PIN 4
 #define LED_INDICATOR_PIN 3
 #define RADIO_EMITTER_PIN 8
 #define BUTTON_PIN A1
 
-RCSwitch radioCmd = RCSwitch();
+LedBlinker ledIndicator(LED_INDICATOR_PIN);
+RCSwitch radioCmd;
 OneButton button(BUTTON_PIN, false);
 
 unsigned long lastPumpCmdSend = 0;
@@ -43,37 +25,6 @@ void updatePumpCmdSend()
     radioCmd.send("101000000110101010110100"); // 'C' remote button
     print_debug2ln("Pump command sent (ms)", millis() - now);
     lastPumpCmdSend = now;
-  }
-}
-
-unsigned long lastLedToggle = 0;
-bool ledState = false;
-
-void blinkLed(unsigned long onTime, unsigned long offTime)
-{
-  unsigned long now = millis();
-
-  if (ledState && now - lastLedToggle >= onTime)
-  {
-    ledState = false;
-    lastLedToggle = now;
-    digitalWrite(LED_INDICATOR_PIN, LOW);
-  }
-  else if (!ledState && now - lastLedToggle >= offTime)
-  {
-    ledState = true;
-    lastLedToggle = now;
-    digitalWrite(LED_INDICATOR_PIN, HIGH);
-  }
-}
-
-void blinkLedOld(unsigned long interval)
-{
-  if (millis() - lastLedToggle >= interval)
-  {
-    lastLedToggle = millis();
-    ledState = !ledState;
-    digitalWrite(LED_INDICATOR_PIN, ledState);
   }
 }
 
@@ -90,7 +41,7 @@ unsigned long runStartTime = 0;
 
 void turnOFF()
 {
-  digitalWrite(LED_INDICATOR_PIN, LOW);
+  ledIndicator.setState(false);
   digitalWrite(VALVE_PIN, LOW);
 }
 
@@ -103,11 +54,9 @@ void onButtonPress()
 
   if (state == STATE_IDLE)
   {
-    ledState = true;
-    digitalWrite(LED_INDICATOR_PIN, ledState);
     digitalWrite(VALVE_PIN, HIGH);
+    ledIndicator.setState(true);
     lastPumpCmdSend = 0;
-    lastLedToggle = 0;
     runStartTime = millis();
     print_debugln("ON");
     state = STATE_1ST_PHASE;
@@ -141,7 +90,7 @@ void run()
 
   case STATE_2ND_PHASE:
     updatePumpCmdSend();
-    blinkLed(200, 800);
+    ledIndicator.blinkCustom(200, 800);
     if (elapsed >= 17UL * 1000UL)
     {
       state = STATE_LAST_PHASE;
@@ -151,7 +100,7 @@ void run()
 
   case STATE_LAST_PHASE:
     updatePumpCmdSend();
-    blinkLed(250, 250);
+    ledIndicator.blinkCustom(250, 250);
     if (elapsed >= 20UL * 1000UL)
     {
       turnOFF();
@@ -171,7 +120,6 @@ void setup()
   radioCmd.setPulseLength(346);
   radioCmd.setRepeatTransmit(2);
   pinMode(VALVE_PIN, OUTPUT);
-  pinMode(LED_INDICATOR_PIN, OUTPUT);
   button.attachPress(onButtonPress);
 
   print_debugln("\nSetup done!");
