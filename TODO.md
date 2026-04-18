@@ -8,9 +8,6 @@
   - Solid (fixed)
   - Slow blink (1x/sec)
   - Fast blink (2x/sec)
+- Refactor code into classes
 
 ## 🔧 To clarify / questions
-
-- convert to objects
-- lastPumpCmdSend = 0 ?
-- Valve and pump ON/OFF with delay ?
