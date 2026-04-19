@@ -35,6 +35,7 @@ void turnAllOFF()
 {
   ledBlinker.setState(false);
   digitalWrite(VALVE_PIN, LOW);
+  pumpCommand.stopSend();
   state = SystemState::IDLE;
 }
 
@@ -53,62 +54,60 @@ void loop()
   unsigned long now = millis();
 
   button.loop();
+  pumpCommand.loop();
 
   switch (state)
   {
   case SystemState::IDLE:
     if (button.isReleased())
     {
+      startTime = millis();
+      print_debugln("\nButton pressed, system turned ON");
       ledBlinker.setState(true);
       digitalWrite(VALVE_PIN, HIGH);
+      pumpCommand.startSend();
       state = SystemState::FIRST_PHASE;
-      print_debugln("\nButton pressed, system turned ON");
-      startTime = millis();
-      pumpCommand.updateSend(true);
     }
     break;
 
   case SystemState::FIRST_PHASE:
-    pumpCommand.updateSend();
     if (button.isReleased())
     {
-      turnAllOFF();
       print_debugln("Button pressed (during 1st phase), system turned OFF");
+      turnAllOFF();
     }
     else if (now - startTime >= triggerTimes[0])
     {
-      state = SystemState::SECOND_PHASE;
       print_debugln("Entering second phase...");
+      state = SystemState::SECOND_PHASE;
     }
     break;
 
   case SystemState::SECOND_PHASE:
-    pumpCommand.updateSend();
     ledBlinker.blinkCustom(200, 800);
     if (button.isReleased())
     {
-      turnAllOFF();
       print_debugln("Button pressed (during 2nd phase), system turned OFF");
+      turnAllOFF();
     }
     else if (now - startTime >= triggerTimes[1])
     {
-      state = SystemState::LAST_PHASE;
       print_debugln("Entering last phase...");
+      state = SystemState::LAST_PHASE;
     }
     break;
 
   case SystemState::LAST_PHASE:
-    pumpCommand.updateSend();
     ledBlinker.blinkCustom(250, 250);
     if (button.isReleased())
     {
-      turnAllOFF();
       print_debugln("Button pressed (during last phase), system turned OFF");
+      turnAllOFF();
     }
     else if (now - startTime >= triggerTimes[2])
     {
-      turnAllOFF();
       print_debugln("Timer finished, system turned OFF");
+      turnAllOFF();
     }
     break;
   }

@@ -6,15 +6,12 @@
 class LedBlinker
 {
 private:
-    unsigned long _lastLedToggle;
-    bool _ledState;
+    unsigned long _lastLedToggle = 0;
+    bool _ledState = false;
     uint8_t _pin;
 
 public:
-    LedBlinker(uint8_t pin) : _lastLedToggle(0), _ledState(false), _pin(pin)
-    {
-        pinMode(_pin, OUTPUT);
-    };
+    LedBlinker(uint8_t pin) : _pin(pin) { pinMode(_pin, OUTPUT); };
 
     void blink(unsigned long interval)
     {
