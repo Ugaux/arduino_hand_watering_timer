@@ -10,9 +10,10 @@ private:
     bool _sending = false;
     RCSwitch radioCmd;
     uint8_t _pin;
+    uint16_t _loopDelay;
 
 public:
-    PumpCommand(uint8_t pin) : _pin(pin)
+    PumpCommand(uint8_t pin, uint16_t loopDelay = 1000) : _pin(pin), _loopDelay(loopDelay)
     {
         radioCmd.enableTransmit(pin);
         radioCmd.setProtocol(1);
@@ -30,7 +31,7 @@ public:
 
     void loop()
     {
-        if (_sending and (millis() - _lastPumpCmdSend >= 1000))
+        if (_sending and (millis() - _lastPumpCmdSend >= _loopDelay))
             sendNow();
     }
 

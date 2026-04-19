@@ -15,7 +15,7 @@
 #define VALVE_PIN 4
 
 LedBlinker ledBlinker(LED_INDICATOR_PIN);
-PumpCommand pumpCommand(RADIO_EMITTER_PIN);
+PumpCommand pumpCommand(RADIO_EMITTER_PIN, 1000);
 ezButton button(BUTTON_PIN, EXTERNAL_PULLDOWN);
 
 enum class SystemState
